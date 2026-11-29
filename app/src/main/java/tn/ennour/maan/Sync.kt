@@ -55,7 +55,7 @@ object Sync {
                 val lm = Store.get(app, Store.LANDMARK)
                 if (lm.isNotEmpty()) b.put("landmark", lm)
 
-                val r = Api.call(action, b, token)
+                val r = Api.call(action, b, token, if (action == "sos") 6000 else 15000)
                 ok = true
                 Store.setNetFail(app, false)
                 Store.setLastSent(app, System.currentTimeMillis())

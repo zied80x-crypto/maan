@@ -8,12 +8,12 @@ import java.net.URL
 object Api {
     class ApiException(message: String, val code: Int) : Exception(message)
 
-    fun call(action: String, body: JSONObject, token: String?): JSONObject {
+    fun call(action: String, body: JSONObject, token: String?, timeoutMs: Int = 15000): JSONObject {
         val conn = URL(Config.API_URL + "?action=" + action).openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
-            conn.connectTimeout = 15000
-            conn.readTimeout = 15000
+            conn.connectTimeout = timeoutMs
+            conn.readTimeout = timeoutMs
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             if (!token.isNullOrEmpty()) conn.setRequestProperty("X-Auth-Token", token)

@@ -123,12 +123,12 @@ object Relay {
 
     // ---------------- الاستقبال (المعتمر عندو إنترنت) ----------------
 
-    /** يسمع 8 ثواني كل ~30 ثانية، ثم يرسل ما التقطه للخادم. */
+    /** يسمع 8 ثواني (يتكرر كل ~25 ثانية من الخدمة)، ثم يرسل ما التقطه للخادم. */
     @SuppressLint("MissingPermission")
     fun scanOnce(ctx: Context) {
         if (scanning) return
         val now = System.currentTimeMillis()
-        if (now - lastScan < 30_000L) return
+        if (now - lastScan < 20_000L) return
         if (Store.get(ctx, "relay_key").length != 32) return
         val a = on(ctx) ?: return
         val sc = try { a.bluetoothLeScanner } catch (e: Exception) { null } ?: return

@@ -39,6 +39,16 @@ class LocationService : Service() {
         }
     }
 
+    /** بلوتوث: كل 25 ثانية نسمع الأقربين (إذا عندنا إنترنت) باش نرحّلو نجدتهم بسرعة. */
+    private val scanLoop = object : Runnable {
+        override fun run() {
+            try {
+                if (Store.token(this@LocationService) != null && !Store.netFail(this@LocationService)) Relay.scanOnce(this@LocationService)
+            } catch (e: Exception) { }
+            handler.postDelayed(this, 25_000L)
+        }
+    }
+
     /** مساعد المرافق يفحص النداءات أسرع (بدون ما يبعث موقعو أكثر). */
     private fun tickInterval(): Long =
         if (Store.isHelper(this) && !Store.isSos(this)) minOf(interval(), Config.HELPER_POLL_MS) else interval()
@@ -66,6 +76,8 @@ class LocationService : Service() {
         }
         configure(true)
         Fall.start(this)
+        handler.removeCallbacks(scanLoop)
+        handler.postDelayed(scanLoop, 5_000L)
         return START_STICKY
     }
 
@@ -146,6 +158,7 @@ class LocationService : Service() {
     override fun onDestroy() {
         Fall.stop()
         Relay.stopAdvertise(this)
+        handler.removeCallbacks(scanLoop)
         if (Store.token(this) != null) Tracker.kickSoon(this)
         handler.removeCallbacks(tick)
         try {
