@@ -57,7 +57,7 @@ class MainActivity : AppCompatActivity() {
     private var askedFromButton = false
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         startTracking()
-        if (Loc.allowed(this)) requestBackgroundAndBattery()
+        ensureBluetooth { if (Loc.allowed(this)) requestBackgroundAndBattery() }
         if (askedFromButton && !Loc.allowed(this)) {
             // رُفض الإذن نهائياً: نفتح إعدادات التطبيق
             AlertDialog.Builder(this)
@@ -74,6 +74,26 @@ class MainActivity : AppCompatActivity() {
         }
         askedFromButton = false
     }
+    // تشغيل البلوتوث: أندرويد ما يسمحش للتطبيق يشغّلو بصمت، يطلع نافذة النظام «السماح بتشغيل البلوتوث؟»
+    private var afterBluetooth: (() -> Unit)? = null
+    private val btEnable = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val next = afterBluetooth; afterBluetooth = null; next?.invoke()
+    }
+
+    private fun ensureBluetooth(next: () -> Unit) {
+        try {
+            val ad = (getSystemService(Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager)?.adapter
+            val canAsk = Build.VERSION.SDK_INT < 31 || granted(Manifest.permission.BLUETOOTH_CONNECT)
+            val asks = Store.get(this, "bt_asks").toIntOrNull() ?: 0
+            if (ad == null || ad.isEnabled || !canAsk || asks >= 3) { next(); return }
+            Store.set(this, "bt_asks", (asks + 1).toString())
+            afterBluetooth = next
+            btEnable.launch(Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE))
+        } catch (e: Exception) {
+            next()
+        }
+    }
+
     private val bgLocPermission = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         startTracking(); promptBattery()
     }
@@ -173,12 +193,12 @@ class MainActivity : AppCompatActivity() {
     private fun askPermissions() {
         val list = mutableListOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         if (Build.VERSION.SDK_INT >= 33) list.add(Manifest.permission.POST_NOTIFICATIONS)
-        if (Build.VERSION.SDK_INT >= 31) { list.add(Manifest.permission.BLUETOOTH_SCAN); list.add(Manifest.permission.BLUETOOTH_ADVERTISE) }
+        if (Build.VERSION.SDK_INT >= 31) { list.add(Manifest.permission.BLUETOOTH_SCAN); list.add(Manifest.permission.BLUETOOTH_ADVERTISE); list.add(Manifest.permission.BLUETOOTH_CONNECT) }
         list.add(Manifest.permission.CALL_PHONE)   // الاتصال بالمرافق وحدو بعد النجدة
         val missing = list.filter { !granted(it) && !(it == Manifest.permission.CALL_PHONE && Store.get(this, "asked_call") == "1") }
         if (missing.contains(Manifest.permission.CALL_PHONE)) Store.set(this, "asked_call", "1")
         if (missing.isNotEmpty()) permissions.launch(missing.toTypedArray())
-        else if (Loc.allowed(this)) requestBackgroundAndBattery()
+        else ensureBluetooth { if (Loc.allowed(this)) requestBackgroundAndBattery() }
     }
 
     // طلب «السماح طوال الوقت» ثم استثناء البطارية — أهم عاملين لعمل التتبع في الخلفية
