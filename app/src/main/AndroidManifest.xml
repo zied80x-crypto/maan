@@ -65,6 +65,15 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
+        <!-- «فيق»: إشعار صامت من السيرفر (Firebase) -->
+        <service
+            android:name=".MaanPush"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".FallReceiver"
             android:exported="false" />

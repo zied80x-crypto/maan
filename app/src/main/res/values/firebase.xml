@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  إعدادات Firebase (مشروع fi-ayni) للإشعار الصامت «فيق».
+  نفس القيم اللي يولّدها ملف google-services.json. موش سرية: تكون داخل التطبيق ديما.
+-->
+<resources>
+    <string name="google_app_id" translatable="false">1:330306841416:android:7356f2dd4dffb39430a17d</string>
+    <string name="gcm_defaultSenderId" translatable="false">330306841416</string>
+    <string name="google_api_key" translatable="false">AIzaSyCBmbkVvOZs4nr5tRiG1qncEalaY43v0bw</string>
+    <string name="project_id" translatable="false">fi-ayni</string>
+</resources>

@@ -70,6 +70,7 @@ class WatchdogWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, param
         val app = applicationContext
         if (Store.token(app) == null) { Tracker.cancel(app); return Result.success() }
         Tracker.start(app)
+        Push.register(app)
         // نبضة: نبعث آخر موقع معروف حتى لو الخدمة ما خدمتش (المرافق ما يشوفوش «غير متصل»)
         val now = System.currentTimeMillis()
         if (now - Store.lastOk(app) > 4 * 60 * 1000L && Loc.allowed(app)) {
