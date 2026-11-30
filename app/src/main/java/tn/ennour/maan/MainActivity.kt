@@ -496,7 +496,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun guidePhone(): String = Store.get(this, Store.GUIDE_PHONE).filter { it.isDigit() || it == '+' }
+    private fun guidePhone(): String = Store.normPhone(Store.get(this, Store.GUIDE_PHONE))
+    /** رقم واتساب المرافق، ولا الجوال كان ما عندوش رقم واتساب آخر. */
+    private fun guideWhatsapp(): String = Store.normPhone(Store.get(this, Store.GUIDE_WA)).ifEmpty { guidePhone() }
 
     private fun callGuide() {
         val phone = guidePhone()
@@ -509,7 +511,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun whatsappGuide() {
-        val phone = guidePhone().replace("+", "")
+        val phone = guideWhatsapp().replace("+", "")
         if (phone.isEmpty()) { toast("رقم المرافق غير مسجّل"); return }
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$phone")))

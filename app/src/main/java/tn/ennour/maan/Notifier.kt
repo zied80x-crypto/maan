@@ -65,7 +65,7 @@ object Notifier {
             .setOnlyAlertOnce(false)
             .setAutoCancel(true)
             .setContentIntent(openApp(ctx))
-        val ph = guidePhone.filter { it.isDigit() || it == '+' }
+        val ph = Store.normPhone(guidePhone)
         if (ph.isNotEmpty()) {
             val call = PendingIntent.getActivity(
                 ctx, 1, Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:$ph")),

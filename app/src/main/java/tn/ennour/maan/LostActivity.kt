@@ -79,7 +79,7 @@ class LostActivity : Activity(), SensorEventListener {
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val lp = { LinearLayout.LayoutParams(0, dp(64), 1f).apply { setMargins(dp(4), 0, dp(4), 0) } }
         row.addView(btn("📞 المرافق", "#1A7F4B") {
-            val ph = Store.get(this, Store.GUIDE_PHONE)
+            val ph = Store.normPhone(Store.get(this, Store.GUIDE_PHONE))
             if (ph.isNotEmpty()) startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + ph.filter { it.isDigit() || it == '+' })))
         }, lp())
         row.addView(btn("🚨 نجدة", "#C62828") { Sos.trigger(this); finish() }, lp())

@@ -13,6 +13,15 @@ object Store {
     const val CITY = "city"
     const val GUIDE_NAME = "guide_name"
     const val GUIDE_PHONE = "guide_phone"
+    const val GUIDE_WA = "guide_whatsapp"     // رقم واتساب المرافق (فارغ = نفس الجوال)
+
+    /** رقم دولي: 00 ← +، و8 أرقام تونسية ← +216 (الاتصال والواتساب من السعودية). */
+    fun normPhone(v: String): String {
+        var d = v.filter { it.isDigit() || it == '+' }
+        if (d.startsWith("00")) d = "+" + d.substring(2)
+        if (d.length == 8 && d.all { it.isDigit() }) d = "+216$d"
+        return d
+    }
     const val STATUS = "status"            // ok | sos
     const val LANDMARK = "landmark"
     const val MSG = "msg"

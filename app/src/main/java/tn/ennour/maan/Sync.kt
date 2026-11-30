@@ -189,7 +189,8 @@ object Sync {
         Store.set(app, Store.HOTEL, t.str("current_hotel"))
         Store.set(app, Store.CITY, t.str("current_city"))
         Store.set(app, Store.GUIDE_NAME, t.str("guide_name"))
-        Store.set(app, Store.GUIDE_PHONE, t.str("guide_phone"))
+        Store.set(app, Store.GUIDE_PHONE, Store.normPhone(t.str("guide_phone")))
+        Store.set(app, Store.GUIDE_WA, Store.normPhone(t.str("guide_whatsapp")))
         Store.setWalk(app, t.optBoolean("walk", false))
     }
 
