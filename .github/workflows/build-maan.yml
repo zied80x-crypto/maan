@@ -34,20 +34,25 @@ jobs:
       - name: Build APK
         env:
           MAAN_KEYSTORE_PASSWORD: ${{ secrets.MAAN_KEYSTORE_PASSWORD }}
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleRelease --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: maan-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
       - name: Publish as latest release (stable download link)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk maan.apk
+          cp app/build/outputs/apk/release/app-release.apk maan.apk
           VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          TAG="v${VER}-${{ github.run_number }}"
+          # version.json: التطبيق يقراه باش يعرف كان فما تحديث
+          python3 -c 'import json,sys; json.dump({"code":int(sys.argv[1]),"name":sys.argv[2],"notes":open("app/release-notes.txt",encoding="utf-8").read().strip() if __import__("os").path.exists("app/release-notes.txt") else "","url":sys.argv[3]}, open("version.json","w",encoding="utf-8"), ensure_ascii=False)' "$CODE" "$VER" "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/maan.apk"
+          cat version.json
           EXTRA=""
           if [ "${{ github.ref_name }}" != "maan" ]; then EXTRA="--prerelease --latest=false"; fi
-          gh release create "v${VER}-${{ github.run_number }}" maan.apk $EXTRA \
+          gh release create "$TAG" maan.apk version.json $EXTRA \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Maan ${VER} (build ${{ github.run_number }})" \
             --notes "Android app for pilgrims and guides. Download maan.apk and install."

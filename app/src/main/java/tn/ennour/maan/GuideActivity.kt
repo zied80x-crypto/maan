@@ -86,6 +86,11 @@ class GuideActivity : AppCompatActivity() {
         if (savedInstanceState == null) web.loadUrl(Config.PANEL_URL) else web.restoreState(savedInstanceState)
     }
 
+    override fun onResume() {
+        super.onResume()
+        Updater.check(this)
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         web.saveState(outState)

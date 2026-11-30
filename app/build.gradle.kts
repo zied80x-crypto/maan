@@ -11,8 +11,8 @@ android {
         applicationId = "tn.ennour.maan"
         minSdk = 24
         targetSdk = 34
-        versionCode = 17
-        versionName = "2.5"
+        versionCode = 18
+        versionName = "2.6"
     }
     // مفتاح توقيع ثابت (يأتي من أسرار GitHub) حتى تتثبّت التحديثات فوق النسخة القديمة.
     // بدون الأسرار يُستعمل مفتاح مؤقت كما كان.
@@ -28,7 +28,11 @@ android {
     }
     buildTypes {
         debug { if (hasFixedKey) signingConfig = signingConfigs.getByName("fixed") }
-        release { isMinifyEnabled = false }
+        // نسخة «release» (موش debuggable): ما ينجمش حد يقرا بيانات التطبيق بكابل USB
+        release {
+            isMinifyEnabled = false
+            signingConfig = if (hasFixedKey) signingConfigs.getByName("fixed") else signingConfigs.getByName("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

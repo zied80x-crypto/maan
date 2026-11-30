@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ملف التحديث (APK) اللي يحمّلو التطبيق قبل ما يركّبو -->
+<paths>
+    <cache-path name="updates" path="updates/" />
+</paths>

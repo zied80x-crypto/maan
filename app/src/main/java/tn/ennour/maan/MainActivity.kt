@@ -166,6 +166,7 @@ class MainActivity : AppCompatActivity() {
         if (Store.token(this) == null) { goJoin(); return }
         startTracking()
         Push.register(this)
+        Updater.check(this)
         lastRefresh = 0L
         handler.removeCallbacks(ticker)
         handler.post(ticker)
