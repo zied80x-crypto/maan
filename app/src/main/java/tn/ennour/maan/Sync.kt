@@ -203,6 +203,7 @@ object Sync {
         Store.set(app, Store.HOTEL_LAT, if (p.isNull("hotel_lat")) "" else p.optDouble("hotel_lat").toString())
         Store.set(app, Store.HOTEL_LNG, if (p.isNull("hotel_lng")) "" else p.optDouble("hotel_lng").toString())
         Store.set(app, Store.FAMILY, if (p.optBoolean("family", false)) "1" else "")
+        Store.setFall(app, p.optBoolean("fall", false))
     }
 
     /** رابط العائلة: ينشئه المعتمر نفسه (action = family_link) أو يوقفه (family_stop). */

@@ -101,6 +101,8 @@ object Fall : SensorEventListener {
                 return
             }
         }
+        // كشف الطيحة يخدم كان كي المرافق يشعلو لهذا المعتمر (النجدة بالهز تقعد للكل)
+        if (!Store.isFall(c)) { freeFallAt = 0L; return }
         if (g < FREE_FALL) { if (freeFallAt == 0L || now - freeFallAt > 1500) freeFallAt = now; return }
         if (g > IMPACT && freeFallAt != 0L && now - freeFallAt in 80L..1000L) {
             freeFallAt = 0L
