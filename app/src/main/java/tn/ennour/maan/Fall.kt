@@ -48,6 +48,8 @@ object Fall : SensorEventListener {
     const val SHAKE_WAIT_MS = 8_000L
     private const val SHAKE_PEAK = 20.0f     // م/ث² : هزّة قوية
     private const val SHAKE_COUNT = 6        // 6 هزّات في 2.5 ثانية
+    // النجدة بالهز مطفية: عطات برشا نداءات غالطة (التليفون في الجيب ولا في اليد وقت المشي)
+    private const val SHAKE_ENABLED = false
     private val shakes = ArrayDeque<Long>()
     private var lastSpike = 0L
     private var shakeMode = false
@@ -88,7 +90,7 @@ object Fall : SensorEventListener {
         val c = app ?: return
         val g = sqrt(e.values[0] * e.values[0] + e.values[1] * e.values[1] + e.values[2] * e.values[2])
         val now = System.currentTimeMillis()
-        if (g > SHAKE_PEAK && now - lastSpike > 120) {
+        if (SHAKE_ENABLED && g > SHAKE_PEAK && now - lastSpike > 120) {
             lastSpike = now
             shakes.addLast(now)
             while (shakes.isNotEmpty() && now - shakes.first() > 2500) shakes.removeFirst()
