@@ -17,6 +17,8 @@ object Notifier {
     private const val CH_TRACK = "tracking"
     private const val CH_MSG = "messages"
     private const val CH_HELP = "helper_alarm"
+    private const val CH_VOICE = "voice_msg"
+    const val VOICE_ID = 3
     const val TRACK_ID = 1
     const val HELP_ID = 2
 
@@ -79,6 +81,41 @@ object Notifier {
             NotificationManagerCompat.from(ctx).notify(HELP_ID, n)
         } catch (e: SecurityException) {
         }
+    }
+
+    /** 🎙️ رسالة صوتية جديدة من المرافق: يرنّ، والضغطة تحلّ شاشة الصوت وتسمّعها وحدها. */
+    fun voice(ctx: Context) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.createNotificationChannel(NotificationChannel(CH_VOICE, "رسائل المرافق الصوتية", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "المرافق بعث رسالة بصوتو"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 500, 250, 500, 250, 500)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            })
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val open = PendingIntent.getActivity(ctx, 31, Intent(ctx, VoiceActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(ctx, CH_VOICE)
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentTitle("🎙️ رسالة صوتية من المرافق")
+            .setContentText("اضغط هنا باش تسمعها")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setDefaults(NotificationCompat.DEFAULT_SOUND)
+            .setVibrate(longArrayOf(0, 500, 250, 500, 250, 500))
+            .setAutoCancel(true)
+            .setContentIntent(open)
+            .build()
+        n.flags = n.flags or Notification.FLAG_INSISTENT   // يعاود يرنّ حتى يتفتح
+        try { NotificationManagerCompat.from(ctx).notify(VOICE_ID, n) } catch (e: SecurityException) { }
+    }
+
+    fun cancelVoice(ctx: Context) {
+        try { NotificationManagerCompat.from(ctx).cancel(VOICE_ID) } catch (e: Exception) {}
     }
 
     fun cancelHelperAlarm(ctx: Context) {

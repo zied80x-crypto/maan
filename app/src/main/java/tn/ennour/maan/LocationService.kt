@@ -75,7 +75,6 @@ class LocationService : Service() {
             return START_NOT_STICKY
         }
         configure(true)
-        Fall.start(this)
         handler.removeCallbacks(scanLoop)
         handler.postDelayed(scanLoop, 5_000L)
         return START_STICKY
@@ -156,7 +155,6 @@ class LocationService : Service() {
     }
 
     override fun onDestroy() {
-        Fall.stop()
         Relay.stopAdvertise(this)
         handler.removeCallbacks(scanLoop)
         if (Store.token(this) != null) Tracker.kickSoon(this)

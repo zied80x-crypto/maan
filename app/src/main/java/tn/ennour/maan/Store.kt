@@ -60,9 +60,6 @@ object Store {
     fun helperAlerted(ctx: Context): Set<String> = p(ctx).getStringSet("helper_alerted", emptySet()) ?: emptySet()
     fun setHelperAlerted(ctx: Context, v: Set<String>) { p(ctx).edit().putStringSet("helper_alerted", HashSet(v)).apply() }
 
-    // «كشف الطيحة»: مطفي من الأول، المرافق يشعلو لهذا المعتمر من اللوحة
-    fun isFall(ctx: Context): Boolean = p(ctx).getBoolean("fall_on", false)
-    fun setFall(ctx: Context, v: Boolean) { p(ctx).edit().putBoolean("fall_on", v).apply() }
 
     // «المشي مع المجموعة» مشعول عند المرافق
     fun isWalk(ctx: Context): Boolean = p(ctx).getBoolean("walk", false)
@@ -91,5 +88,9 @@ object Store {
     @Synchronized
     fun clearTrail(ctx: Context) { p(ctx).edit().remove("trail_q").apply() }
 
-    fun clear(ctx: Context) { p(ctx).edit().clear().apply() }
+    fun clear(ctx: Context) {
+        p(ctx).edit().clear().apply()
+        try { java.io.File(ctx.filesDir, "voice").listFiles()?.forEach { it.delete() } } catch (e: Exception) { }
+        try { java.io.File(ctx.filesDir, "brand_logo").delete() } catch (e: Exception) { }
+    }
 }

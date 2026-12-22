@@ -38,6 +38,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnOk: MaterialButton
     private lateinit var btnSos: MaterialButton
     private lateinit var btnFamily: MaterialButton
+    private lateinit var btnVoice: MaterialButton
+    private lateinit var btnTawaf: MaterialButton
+    private var shownVoice = 0
+    private var shownLogo: String? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private var shownCity: String? = null
@@ -141,6 +145,10 @@ class MainActivity : AppCompatActivity() {
         btnFamily.setOnClickListener { familyShare() }
         findViewById<MaterialButton>(R.id.btnHotel).setOnClickListener { showHotelCard() }
         findViewById<MaterialButton>(R.id.btnArrow).setOnClickListener { startActivity(Intent(this, LostActivity::class.java)) }
+        btnVoice = findViewById(R.id.btnVoice)
+        btnVoice.setOnClickListener { startActivity(Intent(this, VoiceActivity::class.java)) }
+        btnTawaf = findViewById(R.id.btnTawaf)
+        btnTawaf.setOnClickListener { startActivity(Intent(this, TawafActivity::class.java)) }
         tvStatus.setOnClickListener {
             when {
                 !Loc.allowed(this) || !Loc.enabled(this) -> checkLocationReady()
@@ -314,6 +322,45 @@ class MainActivity : AppCompatActivity() {
             shownCity = city
             spLandmark.adapter = adapter(if (city.contains("المدينة")) madinah else makkah)
         }
+        renderVoice()
+        renderBrand()
+    }
+
+    /** 🎙️ رسالة صوتية: الزر يبان كي فما رسالة، وكي جات جديدة والتطبيق محلول تتسمع وحدها. */
+    private fun renderVoice() {
+        val ready = Voice.readyId(this)
+        val has = Voice.file(this) != null
+        val pending = Voice.pending(this)
+        btnVoice.visibility = if (has) View.VISIBLE else View.GONE
+        btnVoice.text = if (pending) "🎙️  رسالة صوتية جديدة من المرافق\nاضغط واسمع" else "🔁  عاود اسمع رسالة المرافق"
+        btnVoice.alpha = if (pending) 1f else 0.75f
+        if (pending && ready != shownVoice && Store.get(this, "voice_auto") != ready.toString()) {
+            shownVoice = ready
+            Store.set(this, "voice_auto", ready.toString())
+            startActivity(Intent(this, VoiceActivity::class.java))
+        }
+    }
+
+    /** 🎨 اسم الوكالة ولونها ولوغوها. */
+    private fun renderBrand() {
+        val name = Brand.name(this)
+        val color = Brand.color(this)
+        val bar = findViewById<View>(R.id.brandBar)
+        val logo = findViewById<android.widget.ImageView>(R.id.ivBrandLogo)
+        val bmp = Brand.logo(this)
+        bar.visibility = if (name.isNotEmpty() || bmp != null) View.VISIBLE else View.GONE
+        bar.background = android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 18 * resources.displayMetrics.density; setColor(color)
+        }
+        findViewById<TextView>(R.id.tvBrand).text = name
+        val key = Store.get(this, "brand_logo_v")
+        if (shownLogo != key) {
+            shownLogo = key
+            if (bmp != null) { logo.setImageBitmap(bmp); logo.visibility = View.VISIBLE } else logo.visibility = View.GONE
+        }
+        tvHotel.setTextColor(color)
+        btnTawaf.backgroundTintList = android.content.res.ColorStateList.valueOf(color)
+        window.statusBarColor = color
     }
 
     // ---------------- المكان اليدوي ----------------

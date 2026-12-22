@@ -1,11 +1,17 @@
 package tn.ennour.maan
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import android.webkit.GeolocationPermissions
+import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -25,6 +31,23 @@ class GuideActivity : AppCompatActivity() {
         geoCallback?.invoke(geoOrigin, Loc.allowed(this), false)
         geoCallback = null
     }
+    // 🎙️ الميكروفون: اللوحة تطلبو كي المرافق يسجّل رسالة صوتية
+    private var micRequest: PermissionRequest? = null
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val r = micRequest; micRequest = null
+        if (r != null) { if (ok) r.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) else r.deny() }
+    }
+    private val notifPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    /** الجسر مع اللوحة: توكن المرافق باش النجدة ترنّ في التليفون كيف المنبّه. */
+    inner class Bridge {
+        @JavascriptInterface
+        fun setGuideToken(token: String?) {
+            val t = (token ?: "").trim()
+            if (t.isNotEmpty() && !t.matches(Regex("^[a-f0-9]{64}$"))) return
+            GuideAlarm.setToken(this@GuideActivity, t)
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,7 +61,25 @@ class GuideActivity : AppCompatActivity() {
         web.settings.domStorageEnabled = true
         web.settings.mediaPlaybackRequiresUserGesture = false   // صوت الإنذار بدون لمس
         web.settings.setGeolocationEnabled(true)
-        web.webChromeClient = object : WebChromeClient() {       // نوافذ التأكيد + إذن الموقع
+        web.addJavascriptInterface(Bridge(), "MaanApp")
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        alarmFlags(intent)
+        web.webChromeClient = object : WebChromeClient() {       // نوافذ التأكيد + إذن الموقع + الميكروفون
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val host = request.origin?.host
+                if (host != Uri.parse(Config.PANEL_URL).host || !request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+                    request.deny(); return
+                }
+                if (ContextCompat.checkSelfPermission(this@GuideActivity, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else {
+                    micRequest = request
+                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            }
+
             override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
                 if (Loc.allowed(this@GuideActivity)) {
                     callback.invoke(origin, true, false)
@@ -88,7 +129,21 @@ class GuideActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        GuideAlarm.stop(this)          // المرافق حلّ اللوحة: الرنّة توقف، واللوحة توريه النجدة
+        GuideAlarm.register(this)
         Updater.check(this)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        alarmFlags(intent)
+    }
+
+    /** جاي من إنذار النجدة: الشاشة تشعل وتبان فوق القفل. */
+    private fun alarmFlags(i: Intent?) {
+        if (i?.getBooleanExtra("alarm", false) != true) return
+        if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
+        else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -103,6 +158,7 @@ class GuideActivity : AppCompatActivity() {
                 when (which) {
                     0 -> finish()
                     1 -> {
+                        GuideAlarm.setToken(this, "")
                         Store.setGuideMode(this, false)
                         startActivity(Intent(this, JoinActivity::class.java))
                         finish()

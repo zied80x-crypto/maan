@@ -99,6 +99,7 @@ object Sync {
                     applyServerStatus(app, it.str("status"))
                 }
                 handleHelper(app, r)
+                Voice.check(app, r.optJSONObject("voice"), token)
                 val list = r.optJSONArray("broadcasts")
                 if (list != null && list.length() > 0) {
                     val m = list.getJSONObject(0)   // الأحدث أولاً
@@ -192,6 +193,7 @@ object Sync {
         Store.set(app, Store.GUIDE_PHONE, Store.normPhone(t.str("guide_phone")))
         Store.set(app, Store.GUIDE_WA, Store.normPhone(t.str("guide_whatsapp")))
         Store.setWalk(app, t.optBoolean("walk", false))
+        Brand.update(app, t.optJSONObject("brand"), Store.token(app))
     }
 
     /** بيانات المعتمر كما يراها الخادم: المرافق قد يعدّل الاسم والغرفة والفندق. */
@@ -203,7 +205,6 @@ object Sync {
         Store.set(app, Store.HOTEL_LAT, if (p.isNull("hotel_lat")) "" else p.optDouble("hotel_lat").toString())
         Store.set(app, Store.HOTEL_LNG, if (p.isNull("hotel_lng")) "" else p.optDouble("hotel_lng").toString())
         Store.set(app, Store.FAMILY, if (p.optBoolean("family", false)) "1" else "")
-        Store.setFall(app, p.optBoolean("fall", false))
     }
 
     /** رابط العائلة: ينشئه المعتمر نفسه (action = family_link) أو يوقفه (family_stop). */

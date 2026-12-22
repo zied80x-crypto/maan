@@ -57,9 +57,16 @@ object Push {
 class MaanPush : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         Push.send(applicationContext, token)
+        Store.set(applicationContext, "guide_fcm_sent", "")
+        GuideAlarm.register(applicationContext)
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        Push.wake(applicationContext, message.data["t"] ?: "sync")
+        when (val t = message.data["t"] ?: "sync") {
+            // 🚨 وضع «أنا مرافق»: معتمر طلب النجدة ولا النداء تسكّر
+            "sos" -> GuideAlarm.ring(applicationContext, message.data["n"] ?: "معتمر", message.data["w"] ?: "")
+            "sosoff" -> GuideAlarm.stop(applicationContext)
+            else -> Push.wake(applicationContext, t)
+        }
     }
 }
